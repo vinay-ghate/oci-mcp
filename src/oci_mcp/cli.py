@@ -67,6 +67,13 @@ def cmd_keys(args: argparse.Namespace) -> int:
     return 2
 
 
+def cmd_sudoers(args: argparse.Namespace) -> int:
+    from oci_mcp.sudoers import render
+
+    print(render(_settings(args), args.user), end="")
+    return 0
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
     settings = _settings(args)
     rt = create_runtime(settings)
@@ -104,6 +111,10 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--transport", choices=["http", "stdio"], default="http")
     serve.add_argument("--read-only", action="store_true", help="disable all state-changing tools")
     serve.set_defaults(func=cmd_serve)
+
+    sudoers = sub.add_parser("sudoers", help="print the sudoers rules this server needs")
+    sudoers.add_argument("--user", required=True, help="the Linux user that runs the server")
+    sudoers.set_defaults(func=cmd_sudoers)
 
     keys = sub.add_parser("keys", help="manage API keys")
     keys_sub = keys.add_subparsers(dest="keys_cmd", required=True)
