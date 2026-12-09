@@ -2,6 +2,7 @@
 
 from mcp.server.mcpserver import MCPServer
 
+from oci_mcp import prompts, resources
 from oci_mcp.adapters import app, apt, config, core, docker, firewall, host, k8s, oci
 from oci_mcp.runtime import Runtime
 
@@ -23,4 +24,6 @@ def build_server(rt: Runtime) -> MCPServer:
     config.register(mcp, rt)
     oci.register(mcp, rt)
     app.register(mcp, rt)
+    resources.register(mcp, rt)
+    prompts.register(mcp)
     return mcp
