@@ -59,9 +59,9 @@ def as_user() -> Callable[..., Principal]:
     return set_it
 
 
-async def call(mcp: MCPServer, name: str, **arguments: Any) -> Any:
+async def call(mcp: MCPServer, tool_name: str, /, **arguments: Any) -> Any:
     """Call a tool and return its structured content (or text for non-structured results)."""
-    result = await mcp.call_tool(name, arguments)
+    result = await mcp.call_tool(tool_name, arguments)
     structured = getattr(result, "structured_content", None)
     if structured is not None:
         return structured.get("result", structured) if set(structured) == {"result"} else structured

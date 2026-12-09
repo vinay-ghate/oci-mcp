@@ -2,7 +2,7 @@
 
 from mcp.server.mcpserver import MCPServer
 
-from oci_mcp.adapters import apt, core, host
+from oci_mcp.adapters import apt, core, docker, host, k8s
 from oci_mcp.runtime import Runtime
 
 INSTRUCTIONS = (
@@ -17,4 +17,6 @@ def build_server(rt: Runtime) -> MCPServer:
     core.register(mcp, rt)
     host.register(mcp, rt)
     apt.register(mcp, rt)
+    docker.register(mcp, rt)
+    k8s.register(mcp, rt)
     return mcp
