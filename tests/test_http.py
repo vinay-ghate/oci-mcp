@@ -86,3 +86,28 @@ async def test_rate_limit_returns_429(make_rt: Callable[..., Runtime]) -> None:
         assert (await call_whoami(client, token)).status_code == 200
         assert (await call_whoami(client, token)).status_code == 429
     assert rt.metrics.snapshot()["rate_limited"] == 1
+
+
+@asynccontextmanager
+async def http_client_for(rt: Runtime, base_url: str) -> AsyncIterator[httpx.AsyncClient]:
+    app = build_http_app(rt, build_server(rt))
+    inner: Any = app.app  # type: ignore[attr-defined]
+    async with inner.router.lifespan_context(inner):
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url=base_url) as c:
+            yield c
+
+
+async def test_public_host_is_rejected_unless_allowed(
+    rt: Runtime, make_rt: Callable[..., Runtime]
+) -> None:
+    _, token = rt.keys.create("alice", ["read"])
+    async with http_client_for(rt, "http://mcp.example.com") as client:
+        assert (await call_whoami(client, token)).status_code == 421
+
+    allowed = make_rt(allowed_hosts=["mcp.example.com"])
+    _, token = allowed.keys.create("alice", ["read"])
+    async with http_client_for(allowed, "http://mcp.example.com") as client:
+        assert (await call_whoami(client, token)).status_code == 200
+    async with http_client_for(allowed, "http://evil.example.org") as client:
+        assert (await call_whoami(client, token)).status_code == 421

@@ -20,6 +20,8 @@ class Settings(BaseModel):
     log_buffer_size: int = Field(default=1000, gt=0)
 
     host: str = "127.0.0.1"
+    # Public host names behind a reverse proxy, e.g. ["mcp.example.com"].
+    allowed_hosts: list[str] = Field(default_factory=list)
     mcp_port: int = Field(default=8000, ge=1, le=65535)
     metrics_port: int = Field(default=9464, ge=1, le=65535)
 

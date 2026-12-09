@@ -16,7 +16,7 @@ A self-hosted MCP (Model Context Protocol) server that exposes command-line appl
 
 ## Target environment
 - One server, Debian/Ubuntu (apt based). No multi-host support for now.
-- Planned adapters: `oci` (Oracle CLI), `host` (disk, folders, search, system info), `apt` (packages), `app` (applications and services via systemd), `docker` (images and containers), `k8s` (kubectl: pods, deployments, logs), `firewall` (iptables: open and close ports), `config` (read and edit config files in an allowlist).
+- Adapters (all implemented): `oci` (Oracle CLI), `host` (disk, folders, search, system info), `apt` (packages), `app` (applications and services via systemd), `docker` (images and containers), `k8s` (kubectl: pods, deployments, logs), `firewall` (iptables: open and close ports), `config` (read and edit config files in an allowlist).
 - The MCP server runs as an unprivileged user. Commands that need root go through a narrow `sudoers` allowlist for exact commands, never a root shell and never a root server process.
 
 ## Principles

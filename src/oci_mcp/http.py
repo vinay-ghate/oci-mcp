@@ -54,5 +54,17 @@ class AuthMiddleware:
 
 def build_http_app(rt: Runtime, mcp: Any) -> ASGIApp:
     """Stateless streamable HTTP, so the caller identity is set per request."""
-    inner = mcp.streamable_http_app(stateless_http=True, host=rt.settings.host)
+    security = None
+    if rt.settings.allowed_hosts:
+        from mcp.server.transport_security import TransportSecuritySettings
+
+        hosts = ["127.0.0.1:*", "localhost:*"]
+        for name in rt.settings.allowed_hosts:
+            hosts += [name, f"{name}:*"]
+        security = TransportSecuritySettings(
+            enable_dns_rebinding_protection=True, allowed_hosts=hosts, allowed_origins=[]
+        )
+    inner = mcp.streamable_http_app(
+        stateless_http=True, host=rt.settings.host, transport_security=security
+    )
     return AuthMiddleware(inner, rt)

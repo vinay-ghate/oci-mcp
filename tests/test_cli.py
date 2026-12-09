@@ -33,3 +33,10 @@ def test_invalid_scope_is_rejected(tmp_path: Path, capsys: pytest.CaptureFixture
     code = main([*cfg(tmp_path), "keys", "create", "--user", "a", "--scopes", "root"])
     assert code == 2
     assert "scopes" in capsys.readouterr().err
+
+
+def test_example_settings_file_is_valid() -> None:
+    from oci_mcp.settings import load_settings
+
+    s = load_settings(Path(__file__).parent.parent / "docs" / "settings.example.json")
+    assert s.package_allowlist and s.config_files
