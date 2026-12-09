@@ -27,6 +27,7 @@ class Settings(BaseModel):
     package_allowlist: frozenset[str] = frozenset()
     registry_allowlist: frozenset[str] = frozenset()
     k8s_namespace_allowlist: frozenset[str] = frozenset()
+    service_allowlist: frozenset[str] = frozenset()
     # path -> optional validator argv. "{file}" is replaced with the file to validate.
     config_files: dict[str, list[str] | None] = Field(default_factory=dict)
     config_backup_dir: Path = Path("config_backups")
