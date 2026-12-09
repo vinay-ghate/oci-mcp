@@ -125,6 +125,28 @@ Most clients that support the streamable HTTP transport accept a URL and headers
 
 Keep the token out of version control. Do not commit this file if it contains a real token.
 
+### Kiro: HTTPS or localhost only
+
+Kiro accepts `https://` URLs for remote servers, and plain `http://` only for `localhost`. A URL such as `http://203.0.113.10:8000/mcp` will not work in Kiro. Use one of these:
+
+**SSH tunnel (quickest, no domain).** Keep this running in a terminal, then use `http://localhost:8000/mcp` as the URL:
+
+```bash
+ssh -N -L 8000:127.0.0.1:8000 user@your-server
+```
+
+With a tunnel, the server can listen on `127.0.0.1` only (`"host": "127.0.0.1"`), so nothing is exposed to the internet.
+
+**HTTPS with a domain.** Point a name at the server (a free DuckDNS name works) and put Caddy in front. Caddy gets the certificate by itself:
+
+```
+mcp.example.com {
+  reverse_proxy 127.0.0.1:8000
+}
+```
+
+Open ports 80 and 443, set `"host": "127.0.0.1"` and `"allowed_hosts": ["mcp.example.com"]`, then use `https://mcp.example.com/mcp` as the URL. See [deploy.md](deploy.md#5-tls-and-exposure) for an nginx example.
+
 ### stdio with uvx
 
 ```json
