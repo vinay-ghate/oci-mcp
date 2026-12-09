@@ -1,0 +1,18 @@
+"""Builds the MCP server from the runtime and the adapter modules."""
+
+from mcp.server.mcpserver import MCPServer
+
+from oci_mcp.adapters import core
+from oci_mcp.runtime import Runtime
+
+INSTRUCTIONS = (
+    "Server management tools. Call whoami and list_adapters first to see what your key may do. "
+    "Tools that change state need the write scope, a dry run first where available, and an "
+    "explicit confirm=true."
+)
+
+
+def build_server(rt: Runtime) -> MCPServer:
+    mcp = MCPServer("oci-mcp", instructions=INSTRUCTIONS)
+    core.register(mcp, rt)
+    return mcp
