@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "oci-mcp": {
+      "url": "http://129.203.159.77:8000/mcp",
+      "headers": {
+        "Authorization": "Bearer PASTE_YOUR_TOKEN_HERE"
+      }
+    }
+  }
+}
