@@ -2,7 +2,7 @@
 
 from mcp.server.mcpserver import MCPServer
 
-from oci_mcp.adapters import apt, config, core, docker, firewall, host, k8s
+from oci_mcp.adapters import apt, config, core, docker, firewall, host, k8s, oci
 from oci_mcp.runtime import Runtime
 
 INSTRUCTIONS = (
@@ -21,4 +21,5 @@ def build_server(rt: Runtime) -> MCPServer:
     k8s.register(mcp, rt)
     firewall.register(mcp, rt)
     config.register(mcp, rt)
+    oci.register(mcp, rt)
     return mcp
