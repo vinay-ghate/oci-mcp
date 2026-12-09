@@ -7,11 +7,14 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field
 
+# Per-user data folder. Works from any working directory, which matters for `uvx`.
+DATA_DIR = Path.home() / ".oci-mcp"
+
 
 class Settings(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    db_path: Path = Path("oci_mcp.db")
+    db_path: Path = Field(default_factory=lambda: DATA_DIR / "oci_mcp.db")
     read_only: bool = False
     use_sudo: bool = True
     command_timeout: float = Field(default=30.0, gt=0, le=600)
@@ -32,7 +35,7 @@ class Settings(BaseModel):
     service_allowlist: frozenset[str] = frozenset()
     # path -> optional validator argv. "{file}" is replaced with the file to validate.
     config_files: dict[str, list[str] | None] = Field(default_factory=dict)
-    config_backup_dir: Path = Path("config_backups")
+    config_backup_dir: Path = Field(default_factory=lambda: DATA_DIR / "config_backups")
 
     # Ports that firewall tools can never close.
     protected_ports: frozenset[int] = frozenset({22})

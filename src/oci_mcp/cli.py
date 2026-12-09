@@ -78,8 +78,9 @@ def cmd_serve(args: argparse.Namespace) -> int:
     settings = _settings(args)
     rt = create_runtime(settings)
     mcp = build_server(rt)
-    start_metrics_server(rt.metrics, "127.0.0.1", settings.metrics_port)
     if args.transport == "stdio":
+        # Each MCP client starts its own process, so they would fight over one metrics port.
+        # `server_metrics` still works in this mode.
         token = os.environ.get("OCI_MCP_API_KEY", "")
         try:
             current_principal.set(rt.keys.verify(token))
@@ -89,6 +90,7 @@ def cmd_serve(args: argparse.Namespace) -> int:
         mcp.run("stdio")
         return 0
 
+    start_metrics_server(rt.metrics, "127.0.0.1", settings.metrics_port)
     import uvicorn
 
     from oci_mcp.http import build_http_app

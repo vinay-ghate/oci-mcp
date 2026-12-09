@@ -40,3 +40,37 @@ def test_example_settings_file_is_valid() -> None:
 
     s = load_settings(Path(__file__).parent.parent / "docs" / "settings.example.json")
     assert s.package_allowlist and s.config_files
+
+
+def _serve_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[list[str], list[str]]:
+    base = cfg(tmp_path)
+    token = KeyStore(tmp_path / "cli.db").create("alice", ["read"])[1]
+    monkeypatch.setenv("OCI_MCP_API_KEY", token)
+    calls: list[str] = []
+    monkeypatch.setattr("oci_mcp.cli.start_metrics_server", lambda *a, **k: calls.append("metrics"))
+    monkeypatch.setattr("mcp.server.mcpserver.MCPServer.run", lambda *a, **k: calls.append("run"))
+    return base, calls
+
+
+def test_stdio_mode_does_not_open_the_metrics_port(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    base, calls = _serve_env(tmp_path, monkeypatch)
+    assert main([*base, "serve", "--transport", "stdio"]) == 0
+    assert calls == ["run"]
+
+
+def test_http_mode_opens_the_metrics_port(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    base, calls = _serve_env(tmp_path, monkeypatch)
+    monkeypatch.setattr("uvicorn.run", lambda *a, **k: calls.append("uvicorn"))
+    assert main([*base, "serve"]) == 0
+    assert calls == ["metrics", "uvicorn"]
+
+
+def test_stdio_mode_rejects_a_bad_key(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    base, _ = _serve_env(tmp_path, monkeypatch)
+    monkeypatch.setenv("OCI_MCP_API_KEY", "nonsense")
+    assert main([*base, "serve", "--transport", "stdio"]) == 1
+    assert "not valid" in capsys.readouterr().err

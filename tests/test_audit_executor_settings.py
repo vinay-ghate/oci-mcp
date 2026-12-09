@@ -103,3 +103,9 @@ def test_ensure_ok_maps_failures(result: CommandResult, code: str) -> None:
     with pytest.raises(ToolFailure) as exc:
         ensure_ok(result, "thing")
     assert exc.value.code == code
+
+
+def test_default_data_paths_are_absolute_and_per_user() -> None:
+    s = Settings()
+    assert s.db_path.is_absolute() and s.db_path.parent.name == ".oci-mcp"
+    assert s.config_backup_dir.is_absolute()
