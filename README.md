@@ -43,13 +43,15 @@ Prompts: `safe_install`, `safe_remove`, `open_port_checklist`, `disk_cleanup_rep
 
 ## Quick start
 
+The easiest way is `uvx`, which needs no clone and no manual install (install [uv](https://docs.astral.sh/uv/) first):
+
 ```bash
-python3 -m venv .venv && . .venv/bin/activate
-pip install -e .
-cp docs/settings.example.json settings.json        # edit the allowlists
-oci-mcp --config settings.json keys create --user alice --scopes read --paths /srv/data
-oci-mcp --config settings.json serve               # http://127.0.0.1:8000/mcp
+uv tool install git+https://github.com/vinay-ghate/oci-mcp      # gives you the `oci-mcp` command
+oci-mcp keys create --user alice --scopes read --paths /srv/data  # prints a token once
+oci-mcp serve                                                   # http://127.0.0.1:8000/mcp
 ```
+
+Or without installing: `uvx --from git+https://github.com/vinay-ghate/oci-mcp oci-mcp serve`.
 
 Client configuration (any MCP client with streamable HTTP and custom headers):
 
@@ -58,10 +60,16 @@ Client configuration (any MCP client with streamable HTTP and custom headers):
     "headers": { "Authorization": "Bearer ocimcp_..." } } } }
 ```
 
-Key commands: `keys create --user U --scopes read,write [--paths a,b] [--adapters host,apt] [--expires-days N]`, `keys list`, `keys revoke <id>`.
+For a local, single-user setup the client can start the server itself over stdio. See the full guide.
 
-Deployment (systemd, sudoers, TLS): see [docs/deploy.md](docs/deploy.md).
+## Documentation
 
+| Document | Contents |
+|---|---|
+| [Getting started](docs/getting-started.md) | Install with `uvx`, settings, keys, client configuration, first calls, troubleshooting |
+| [Deployment](docs/deploy.md) | Ubuntu server setup: dedicated user, sudo rules, systemd, TLS, limits |
+| [Building](docs/building.md) | Build and test from source, project layout, how it was built with AI |
+| [Prompts](docs/prompts.md) | The prompts used to build the project, with corrected English |
 ## Development
 
 Tests run in WSL (Ubuntu 24.04):
