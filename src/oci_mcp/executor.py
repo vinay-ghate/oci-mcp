@@ -79,7 +79,7 @@ class SubprocessExecutor:
         self._settings = settings
 
     def _env(self) -> dict[str, str]:
-        env = {"PATH": _SAFE_PATH, "LC_ALL": "C"}
+        env = {"PATH": _SAFE_PATH, "LC_ALL": "C", "DEBIAN_FRONTEND": "noninteractive"}
         for name in _PASSTHROUGH_ENV:
             if name in os.environ:
                 env[name] = os.environ[name]

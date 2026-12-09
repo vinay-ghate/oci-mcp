@@ -8,6 +8,7 @@ resolves annotations from the wrapped function.
 
 from __future__ import annotations
 
+import asyncio
 import functools
 import inspect
 import time
@@ -69,7 +70,12 @@ class Runtime:
     logs: LogBuffer
     limiter: RateLimiter
     catalog: dict[str, ToolInfo] = field(default_factory=dict)
+    locks: dict[str, asyncio.Lock] = field(default_factory=dict)
     log: Any = field(default_factory=lambda: structlog.get_logger("oci_mcp"))
+
+    def lock(self, name: str) -> asyncio.Lock:
+        """One lock per adapter, so state-changing commands (apt, iptables) never overlap."""
+        return self.locks.setdefault(name, asyncio.Lock())
 
     def guarded(
         self, name: str, *, scope: str, adapter: str, mutating: bool = False

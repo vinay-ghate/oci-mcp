@@ -2,7 +2,7 @@
 
 from mcp.server.mcpserver import MCPServer
 
-from oci_mcp.adapters import core, host
+from oci_mcp.adapters import apt, core, host
 from oci_mcp.runtime import Runtime
 
 INSTRUCTIONS = (
@@ -16,4 +16,5 @@ def build_server(rt: Runtime) -> MCPServer:
     mcp = MCPServer("oci-mcp", instructions=INSTRUCTIONS)
     core.register(mcp, rt)
     host.register(mcp, rt)
+    apt.register(mcp, rt)
     return mcp
