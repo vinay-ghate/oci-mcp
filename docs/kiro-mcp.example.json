@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "oci-mcp": {
-      "url": "http://localhost:8000/mcp",
+      "url": "https://v1nay-mcp.duckdns.org/mcp",
       "headers": {
         "Authorization": "Bearer PASTE_YOUR_TOKEN_HERE"
       }

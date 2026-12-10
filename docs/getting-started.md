@@ -11,6 +11,8 @@ Contents: [Choose a mode](#choose-a-mode) · [Install uv](#1-install-uv) · [Set
 | **HTTP server** (recommended) | Several people share one Ubuntu server, each with their own key. | The client sends `Authorization: Bearer <key>` to `https://your-host/mcp`. |
 | **stdio** | You run the tools on your own machine, for one user. | The client starts `uvx ... serve --transport stdio` and passes the key in `OCI_MCP_API_KEY`. |
 
+Remote clients must use `https://`. See [Set up HTTPS](#set-up-https-required-by-kiro).
+
 The tools that manage packages, services, firewall, Docker and Kubernetes need Linux. The `host_*` and `config_*` tools work on any system.
 
 ## 1. Install uv
@@ -125,28 +127,38 @@ Most clients that support the streamable HTTP transport accept a URL and headers
 
 Keep the token out of version control. Do not commit this file if it contains a real token.
 
-### Kiro: HTTPS or localhost only
+### Set up HTTPS (required by Kiro)
 
-Kiro accepts `https://` URLs for remote servers, and plain `http://` only for `localhost`. A URL such as `http://203.0.113.10:8000/mcp` will not work in Kiro. Use one of these:
+Kiro accepts `https://` URLs for remote servers, and plain `http://` only for `localhost`. A URL such as `http://203.0.113.10:8000/mcp` will not work in Kiro. HTTPS is also the right choice anyway: it keeps the API key encrypted on the network.
 
-**SSH tunnel (quickest, no domain).** Keep this running in a terminal, then use `http://localhost:8000/mcp` as the URL:
+1. **Get a name for the server.** Use your own domain, or a free DuckDNS name, and point its `A` record at the server's public IP. Check with `nslookup mcp.example.com`.
+2. **Open ports 80 and 443** to the server (cloud firewall rule and `iptables`). Caddy needs them to get its certificate.
+3. **Make the MCP server local-only** in `settings.json`, and tell it the public name:
+   ```json
+   "host": "127.0.0.1",
+   "allowed_hosts": ["mcp.example.com"],
+   ```
+   Restart the service afterwards. The MCP server now accepts requests only from the proxy on the same machine.
+4. **Put Caddy in front.** Caddy gets and renews the certificate on its own.
+   - New install: `sudo apt install caddy`, then put the block below into `/etc/caddy/Caddyfile`.
+   - Caddy already running for other sites: **append** the block, so the other sites are unchanged.
+   ```
+   mcp.example.com {
+       reverse_proxy 127.0.0.1:8000
+   }
+   ```
+   Then check and apply it: `caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile && sudo systemctl reload caddy`. The log should say `certificate obtained successfully` (`journalctl -u caddy -n 20`).
+5. **Test.** `curl -i https://mcp.example.com/mcp` should return `401`. That means HTTPS works and the server wants a key.
+6. **Set the client URL** to `https://mcp.example.com/mcp`.
+7. **Close port 8000** in the cloud firewall. It is no longer needed from outside.
+
+Without a domain, you can use an SSH tunnel instead. Keep this running in a terminal, then use `http://localhost:8000/mcp` as the URL (Kiro allows `http` for localhost):
 
 ```bash
 ssh -N -L 8000:127.0.0.1:8000 user@your-server
 ```
 
-With a tunnel, the server can listen on `127.0.0.1` only (`"host": "127.0.0.1"`), so nothing is exposed to the internet.
-
-**HTTPS with a domain.** Point a name at the server (a free DuckDNS name works) and put Caddy in front. Caddy gets the certificate by itself:
-
-```
-mcp.example.com {
-  reverse_proxy 127.0.0.1:8000
-}
-```
-
-Open ports 80 and 443, set `"host": "127.0.0.1"` and `"allowed_hosts": ["mcp.example.com"]`, then use `https://mcp.example.com/mcp` as the URL. See [deploy.md](deploy.md#5-tls-and-exposure) for an nginx example.
-
+Other proxies work too. See [deploy.md](deploy.md#5-https-and-exposure) for an nginx example.
 ### stdio with uvx
 
 ```json
@@ -199,7 +211,9 @@ Ready-made workflows are available as prompts: `safe_install`, `safe_remove`, `o
 | Symptom | Cause and fix |
 |---|---|
 | HTTP 401 | The key is missing, wrong, expired or revoked. Create a new one. |
-| HTTP 421 "Invalid Host header" | The public host name is not listed. Add it to `allowed_hosts`. |
+| HTTP 421 "Invalid Host header" | The public host name is not listed. Add it to `allowed_hosts` and restart the server. If it still happens, an older process may still hold port 8000: `ss -ltnp \| grep :8000`. |
+| Kiro says the URL must be HTTPS | Kiro only allows `http` for localhost. Set up HTTPS (see above) or use the SSH tunnel. |
+| systemd shows `status=203/EXEC` | The path in `ExecStart` does not exist. Find the real path with `which oci-mcp` and fix the unit file, then `systemctl daemon-reload`. |
 | HTTP 429 | The key hit `rate_limit_per_minute` (default 120). Wait a minute or raise it. |
 | "lacks the 'write' scope" | The key is read-only. Create a key with `--scopes read,write`. |
 | "cannot use the '...' adapter" | The key was created with `--adapters`. Create a new key that includes it. |

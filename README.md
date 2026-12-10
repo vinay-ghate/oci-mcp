@@ -53,7 +53,7 @@ oci-mcp serve                                                   # http://127.0.0
 
 Or without installing: `uvx --from git+https://github.com/vinay-ghate/oci-mcp oci-mcp serve`.
 
-Client configuration (any MCP client with streamable HTTP and custom headers):
+Client configuration (any MCP client with streamable HTTP and custom headers). Kiro needs an `https://` URL for remote servers, so put Caddy or nginx in front: see [Getting started](docs/getting-started.md#set-up-https-required-by-kiro).
 
 ```json
 { "mcpServers": { "server": { "url": "https://host.example.com/mcp",

@@ -57,14 +57,46 @@ WantedBy=multi-user.target
 sudo systemctl daemon-reload && sudo systemctl enable --now oci-mcp
 ```
 
-## 5. TLS and exposure
+If you installed with `uv tool install` instead of a virtual environment, use that path in `ExecStart` (find it with `which oci-mcp`, for example `/root/.local/bin/oci-mcp`). Status `203/EXEC` in `systemctl status oci-mcp` means the path in `ExecStart` does not exist.
 
-The server listens on `127.0.0.1:8000` over plain HTTP. Put a TLS reverse proxy in front of it and keep the metrics port (9464) on localhost.
+## 5. HTTPS and exposure
+
+Kiro and most remote clients need `https://`. The MCP server itself speaks plain HTTP and listens only on the machine. Put a TLS proxy in front, and keep the metrics port (9464) on localhost.
+
+In `settings.json`:
+
+```json
+"host": "127.0.0.1",
+"allowed_hosts": ["mcp.example.com"],
+```
+
+The server rejects requests whose `Host` header it does not know (HTTP 421, DNS-rebinding protection), so your public name must be listed. Restart the service after changing it.
+
+### Caddy (recommended, certificates are automatic)
+
+Point a DNS name at the server and open ports 80 and 443. Then add this block to `/etc/caddy/Caddyfile`. If Caddy already serves other sites, append it and leave the rest unchanged:
+
+```
+mcp.example.com {
+    reverse_proxy 127.0.0.1:8000
+}
+```
+
+```bash
+caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+sudo systemctl reload caddy
+journalctl -u caddy -n 20 --no-pager     # look for "certificate obtained successfully"
+curl -i https://mcp.example.com/mcp      # expect 401
+```
+
+Caddy keeps the original `Host` header and streams server-sent events without extra settings. If Caddy runs in Docker, `127.0.0.1` inside the container is the container itself. Proxy to the host's address instead and bind the MCP server to it.
+
+### nginx (alternative)
 
 ```nginx
 server {
   listen 443 ssl;
-  server_name host.example.com;
+  server_name mcp.example.com;
   # ssl_certificate / ssl_certificate_key ...
   location /mcp {
     proxy_pass http://127.0.0.1:8000;
@@ -76,8 +108,12 @@ server {
 }
 ```
 
-The server rejects requests whose `Host` header it does not know (HTTP 421, DNS-rebinding protection). List your public name in `"allowed_hosts": ["host.example.com"]` in `settings.json`, and keep `proxy_set_header Host $host;` in the proxy.
+Keep `proxy_set_header Host $host;` so the host check sees the public name.
 
+### After HTTPS works
+
+- Remove any cloud firewall rule that exposes port 8000 to the internet.
+- Use `https://mcp.example.com/mcp` as the client URL, and test with `scripts/smoke.py https://mcp.example.com/mcp <token> <folder>`.
 ## 6. First keys
 
 ```bash
